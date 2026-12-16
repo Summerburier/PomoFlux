@@ -56,7 +56,7 @@ Section: utils
 Priority: optional
 Architecture: amd64
 Maintainer: Summerburier <111143314+Summerburier@users.noreply.github.com>
-Depends: libgtk-3-0, libayatana-appindicator3-1, libsecret-1-0, libjsoncpp25, libnotify4
+Depends: libgtk-3-0t64 | libgtk-3-0, libayatana-appindicator3-1, libsecret-1-0, libnotify4
 Description: PomoFlux desktop focus timer and task manager
  Flutter and Rust driven Pomodoro timer with task management,
  Todoist synchronization and focus statistics.

@@ -62,7 +62,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
+          sudo apt-get install -y clang cmake ninja-build pkg-config patchelf libgtk-3-dev \
             libsecret-1-dev libjsoncpp-dev libnotify-dev libayatana-appindicator3-dev
 
       - name: Set up Rust
@@ -132,13 +132,20 @@ jobs:
         env:
           APP_VERSION: ${{ steps.version.outputs.value }}
         run: |
-          bundle=build/linux/x64/release/bundle
+          bundle="$(realpath build/linux/x64/release/bundle)"
           test -x "$bundle/pomoflux"
           if ldd "$bundle/lib/libpomoflux_core.so" | grep -qE 'libssl|libcrypto'; then
             echo 'Unexpected OpenSSL linkage in libpomoflux_core.so' >&2
             exit 1
           fi
           python3 tools/check_core.py "$bundle/lib/libpomoflux_core.so"
+          plugin="$bundle/lib/libflutter_secure_storage_linux_plugin.so"
+          jsoncpp_so="$(ldd "$plugin" | awk '/libjsoncpp\.so\./ {print $3; exit}')"
+          test -n "$jsoncpp_so"
+          jsoncpp_soname="$(basename "$jsoncpp_so")"
+          cp -L "$jsoncpp_so" "$bundle/lib/$jsoncpp_soname"
+          patchelf --set-rpath '$ORIGIN' "$plugin"
+          ldd "$plugin" | grep -F "$bundle/lib/$jsoncpp_soname"
           mkdir -p release-assets
           bash packaging/linux/build_deb.sh "$bundle" "$APP_VERSION" "release-assets/PomoFlux-Linux-x64.deb"
           tar -czf "release-assets/PomoFlux-Linux-x64.tar.gz" -C "$bundle" .
