@@ -36,9 +36,23 @@ fn num(v: &V) -> i64 {
 fn today() -> String {
     Local::now().format("%Y-%m-%d").to_string()
 }
+fn data_dir() -> Result<std::path::PathBuf> {
+    use std::path::PathBuf;
+    #[cfg(target_os = "windows")]
+    let base = PathBuf::from(std::env::var("LOCALAPPDATA")?);
+    #[cfg(target_os = "macos")]
+    let base = PathBuf::from(std::env::var("HOME")?).join("Library/Application Support");
+    #[cfg(target_os = "linux")]
+    let base = match std::env::var_os("XDG_DATA_HOME").map(PathBuf::from) {
+        Some(dir) if dir.is_absolute() => dir,
+        _ => PathBuf::from(std::env::var("HOME")?).join(".local/share"),
+    };
+    Ok(base.join("PomoFlux"))
+}
+
 impl Core {
     fn open() -> Result<Self> {
-        let dir = std::path::PathBuf::from(std::env::var("LOCALAPPDATA")?).join("PomoFlux");
+        let dir = data_dir()?;
         std::fs::create_dir_all(&dir)?;
         let db = Connection::open(dir.join("data.sqlite"))?;
         db.execute_batch("PRAGMA journal_mode=WAL; CREATE TABLE IF NOT EXISTS app(id INTEGER PRIMARY KEY,data TEXT); PRAGMA user_version=1;")?;

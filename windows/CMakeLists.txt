@@ -107,6 +107,6 @@ install(FILES "${AOT_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}"
   CONFIGURATIONS Profile;Release
   COMPONENT Runtime)
 set(CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../rust")
-add_custom_target(rust_core ALL COMMAND cargo build --release WORKING_DIRECTORY "${CORE_DIR}")
+add_custom_target(rust_core ALL COMMAND cargo build --locked --release WORKING_DIRECTORY "${CORE_DIR}")
 add_dependencies(${BINARY_NAME} rust_core)
 install(FILES "${CORE_DIR}/target/release/pomoflux_core.dll" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}" COMPONENT Runtime)

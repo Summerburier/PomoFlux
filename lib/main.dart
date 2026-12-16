@@ -127,6 +127,7 @@ void tip(String s) {
 Future<Data> fetch(Data request) => Isolate.run(() => callCore(request));
 String uiFont = 'MiSans';
 Future<void> loadMiSans() async {
+  if (!Platform.isWindows) return;
   for (final root in [
     '${Platform.environment["LOCALAPPDATA"]}/Microsoft/Windows/Fonts',
     '${Platform.environment["WINDIR"]}/Fonts',
@@ -287,23 +288,34 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
   bool trayReady = false;
   Future<void> setup() async {
     await windowManager.setPreventClose(true);
-    await trayManager.setIcon('assets/app.ico');
-    trayReady = true;
-    if (closing) {
-      await trayManager.destroy();
-      return;
+    try {
+      await trayManager.setIcon(
+        Platform.isWindows ? 'assets/app.ico' : 'assets/tray.png',
+      );
+      trayReady = true;
+      if (closing) {
+        await trayManager.destroy();
+        return;
+      }
+      await trayManager.setContextMenu(
+        Menu(
+          items: [
+            MenuItem(key: 'open', label: '打开 PomoFlux'),
+            MenuItem(key: 'pause', label: '暂停 / 继续'),
+            MenuItem(key: 'exit', label: '退出'),
+          ],
+        ),
+      );
+    } on Exception {
+      trayReady = false;
+      if (!closing) tip('系统托盘不可用，关闭窗口将退出应用');
     }
-    await trayManager.setContextMenu(
-      Menu(
-        items: [
-          MenuItem(key: 'open', label: '打开 PomoFlux'),
-          MenuItem(key: 'pause', label: '暂停 / 继续'),
-          MenuItem(key: 'exit', label: '退出'),
-        ],
-      ),
-    );
     if (closing) return;
-    await localNotifier.setup(appName: 'PomoFlux');
+    try {
+      await localNotifier.setup(appName: 'PomoFlux');
+    } on Exception {
+      if (!closing) tip('系统通知不可用');
+    }
     if (closing) return;
     if (a != null) tip('已恢复上次计时，点击继续即可恢复。');
     try {
@@ -633,6 +645,7 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
       ),
     );
   }
+
   Widget dot(Color c, [double r = 5]) =>
       CircleAvatar(radius: r, backgroundColor: c);
   Widget draggable(Widget child) => GestureDetector(
@@ -1264,8 +1277,9 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
     );
   }
 
-  Widget _pageStage(int index, Widget child) =>
-      _KeepAlive(child: RepaintBoundary(child: BackdropGroup(child: child)));
+  Widget _pageStage(int index, Widget child) => _KeepAlive(
+    child: RepaintBoundary(child: BackdropGroup(child: child)),
+  );
 
   double get inset =>
       (MediaQuery.sizeOf(context).width * .048).clamp(40.0, 120.0);
@@ -1394,7 +1408,14 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
                       children: [
                         logo(),
                         gap(10),
-                        text('PomoFlux', 18.5, ink, FontWeight.w700, null, false),
+                        text(
+                          'PomoFlux',
+                          18.5,
+                          ink,
+                          FontWeight.w700,
+                          null,
+                          false,
+                        ),
                         gap(16),
                         if (a != null && tab != 2)
                           BackdropGroup(
@@ -1656,9 +1677,7 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
                           size: Size(420 * n, 24 * n),
                           painter: ScaleMarks(
                             ink,
-                            limit > 0
-                                ? ms / limit
-                                : (ms % 3600000) / 3600000,
+                            limit > 0 ? ms / limit : (ms % 3600000) / 3600000,
                             active: running,
                             rest: rest,
                           ),
@@ -1901,7 +1920,9 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
                                   vertical: 2,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: ink.withValues(alpha: dark ? .08 : .05),
+                                  color: ink.withValues(
+                                    alpha: dark ? .08 : .05,
+                                  ),
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: text(

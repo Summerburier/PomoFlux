@@ -1,9 +1,23 @@
 import 'dart:convert';
 import 'dart:ffi';
+import 'dart:io';
 import 'package:ffi/ffi.dart';
 
 typedef Data = Map<String, dynamic>;
-final _dll = DynamicLibrary.open('pomoflux_core.dll');
+DynamicLibrary _openCore() {
+  final directory = File(Platform.resolvedExecutable).parent.path;
+  if (Platform.isWindows)
+    return DynamicLibrary.open('$directory/pomoflux_core.dll');
+  if (Platform.isMacOS)
+    return DynamicLibrary.open(
+      '$directory/../Frameworks/libpomoflux_core.dylib',
+    );
+  if (Platform.isLinux)
+    return DynamicLibrary.open('$directory/lib/libpomoflux_core.so');
+  throw UnsupportedError(Platform.operatingSystem);
+}
+
+final _dll = _openCore();
 final _invoke = _dll
     .lookupFunction<
       Pointer<Utf8> Function(Pointer<Utf8>),
