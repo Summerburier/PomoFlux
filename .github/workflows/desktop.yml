@@ -7,13 +7,19 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional release tag (e.g. v0.8.0) to publish a GitHub Release'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
 
 concurrency:
   group: desktop-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 jobs:
   desktop:
@@ -37,6 +43,23 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            raw="$GITHUB_REF_NAME"
+          elif [[ -n "$RELEASE_TAG" ]]; then
+            raw="$RELEASE_TAG"
+          else
+            raw="$(sed -n 's/^version:[[:space:]]*\([^+[:space:]]*\).*/\1/p' pubspec.yaml | head -n1)"
+          fi
+          ver="${raw#v}"
+          ver="${ver:-0.8.0}"
+          echo "value=$ver" >> "$GITHUB_OUTPUT"
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
@@ -69,6 +92,8 @@ jobs:
       - name: Check Windows bundle and package
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
         run: |
           $bundle = 'build/windows/x64/runner/Release'
           if (!(Test-Path "$bundle/pomoflux.exe")) { throw 'Missing executable' }
@@ -78,7 +103,16 @@ jobs:
           $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
           if (!$crt) { throw 'Missing MSVC runtime' }
           Copy-Item "$($crt.FullName)\*.dll" -Destination $bundle
-          Compress-Archive -Path "$bundle/*" -DestinationPath "${{ matrix.package }}.zip"
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Compress-Archive -Path "$bundle/*" -DestinationPath "release-assets/PomoFlux-Windows-x64-Portable.zip" -Force
+          $iscc = (Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -First 1)
+          if (!$iscc) { $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' }
+          if (!(Test-Path $iscc)) { throw 'Missing Inno Setup compiler (ISCC.exe)' }
+          $bundleAbs = (Resolve-Path $bundle).Path
+          $outAbs = (Resolve-Path 'release-assets').Path
+          & $iscc "/DAppVersion=$env:APP_VERSION" "/DSourceDir=$bundleAbs" "/DOutputDir=$outAbs" "/DOutputBaseFilename=PomoFlux-Windows-x64-Setup" packaging/windows/pomoflux.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "$outAbs/PomoFlux-Windows-x64-Setup.exe")) { throw 'Missing Windows installer' }
 
       - name: Check macOS app and package
         if: runner.os == 'macOS'
@@ -88,10 +122,18 @@ jobs:
           test -x "$app/Contents/MacOS/PomoFlux"
           lipo "$lib" -verify_arch $(lipo -archs "$app/Contents/MacOS/PomoFlux")
           python3 tools/check_core.py "$lib"
-          ditto -c -k --keepParent "$app" "${{ matrix.package }}.zip"
+          mkdir -p release-assets
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          cp -R "$app" "$stage/PomoFlux.app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname "PomoFlux" -srcfolder "$stage" -ov -format UDZO "release-assets/PomoFlux-macOS.dmg"
+          hdiutil verify "release-assets/PomoFlux-macOS.dmg"
 
       - name: Check Linux bundle and package
         if: runner.os == 'Linux'
+        env:
+          APP_VERSION: ${{ steps.version.outputs.value }}
         run: |
           bundle=build/linux/x64/release/bundle
           test -x "$bundle/pomoflux"
@@ -100,13 +142,54 @@ jobs:
             exit 1
           fi
           python3 tools/check_core.py "$bundle/lib/libpomoflux_core.so"
-          tar -czf "${{ matrix.package }}.tar.gz" -C "$bundle" .
+          mkdir -p release-assets
+          bash packaging/linux/build_deb.sh "$bundle" "$APP_VERSION" "release-assets/PomoFlux-Linux-x64.deb"
+          tar -czf "release-assets/PomoFlux-Linux-x64.tar.gz" -C "$bundle" .
 
       - name: Upload desktop package
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: ${{ matrix.package }}
-          path: ${{ matrix.package }}.*
+          path: release-assets/*
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: [desktop]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '')
+    steps:
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6.0.0
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate checksums and publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          (cd release-assets && sha256sum * > /tmp/SHA256SUMS.txt)
+          mv /tmp/SHA256SUMS.txt release-assets/SHA256SUMS.txt
+          target_args=()
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            tag="$GITHUB_REF_NAME"
+          else
+            tag="$RELEASE_TAG"
+            target_args=(--target "$GITHUB_SHA")
+          fi
+          if [[ "$tag" != v* ]]; then
+            echo "Release tag must start with 'v': $tag" >&2
+            exit 1
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" release-assets/* --clobber
+          else
+            gh release create "$tag" release-assets/* --title "PomoFlux $tag" "${target_args[@]}" --generate-notes
+          fi

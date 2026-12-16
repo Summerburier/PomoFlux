@@ -23,13 +23,13 @@ Windows 下解压整个 PomoFlux 文件夹，双击 pomoflux.exe，保留旁边�
 
 ## 自动构建
 
-推送到 main、提交指向 main 的拉取请求、推送 v 开头的标签或手动运行 [Desktop builds](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml) 时，三个平台分别测试、编译并检查随包 Rust 库能否加载和创建隔离数据库。每个成功的任务会上传独立构建产物，保留 14 天。打开对应运行的 Artifacts，下载后解开外层归档和平台包。
+推送到 main 或提交指向 main 的拉取请求时，三个平台分别测试、编译、校验随包 Rust 库，并上传 14 天保留的构建产物（Workflow Artifacts）。推送 `v*` 版本标签（或在 [Desktop builds](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml) 手动触发时填写 `release_tag`，如 `v0.8.0`）时，会自动生成各平台安装包与 `SHA256SUMS.txt`，直接发布到仓库 **GitHub Releases**。
 
-| 平台 | 构建产物 | 启动方式 |
+| 平台 | 分发产物 | 安装与启动方式 |
 | --- | --- | --- |
-| Windows x64 | PomoFlux-Windows-x64.zip | 保留 DLL 和 data 目录，打开 pomoflux.exe |
-| macOS | PomoFlux-macOS.zip | 打开 PomoFlux.app，未进行 Developer ID 签名和公证，首次运行若被拦截可执行 `xattr -dr com.apple.quarantine PomoFlux.app` |
-| Linux x64 | PomoFlux-Linux-x64.tar.gz | 解包并执行 ./pomoflux，建议使用 Ubuntu 22.04 及以上桌面环境 |
+| Windows x64 | `PomoFlux-Windows-x64-Setup.exe` / `PomoFlux-Windows-x64-Portable.zip` | 推荐使用单文件安装包 `Setup.exe` 直接安装；便携版需完整解压后保留 DLL 与 `data` 目录并运行 `pomoflux.exe` |
+| macOS | `PomoFlux-macOS.dmg` | 打开镜像后将 `PomoFlux.app` 拖入 `Applications`，未进行 Developer ID 签名和公证，首次运行若被拦截可执行 `xattr -dr com.apple.quarantine /Applications/PomoFlux.app` |
+| Linux x64 | `PomoFlux-Linux-x64.deb` / `PomoFlux-Linux-x64.tar.gz` | Ubuntu / Debian 推荐执行 `sudo apt install ./PomoFlux-Linux-x64.deb` 自动补齐依赖并注册桌面图标；便携包解压后执行 `./pomoflux`，建议使用 Ubuntu 22.04 及以上桌面环境 |
 
 macOS 在应用沙箱的 Library/Application Support/PomoFlux 下保存数据。Linux 使用 $XDG_DATA_HOME/PomoFlux，默认路径为 ~/.local/share/PomoFlux。Linux 的凭据存储依赖桌面 Secret Service，托盘依赖 AppIndicator 支持，运行时需系统已安装 `libgtk-3-0`、`libayatana-appindicator3-1`、`libsecret-1-0`、`libjsoncpp25`、`libnotify4` 等桌面运行库（Rust 网络层已使用 `rustls`，不依赖系统 OpenSSL）。
 
