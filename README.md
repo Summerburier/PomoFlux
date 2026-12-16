@@ -112,8 +112,8 @@ flutter build linux --release --no-pub
 
 ### 自动打包与发布流程
 
-- **日常 CI 验证**：推送至 `main` 或提交 PR 时，自动运行三端测试、Rust 核心隔离库校验（`tools/check_core.py`）并上传保留 14 天的构建产物。
-- **正式版本发布**：推送 `v*` 格式标签（或在 GitHub Actions 手动运行 `Desktop builds` 并填写 `release_tag`）时，流水线会自动构建 Windows Inno Setup 安装包与便携包、macOS `.dmg`、Linux `.deb` 与 `.tar.gz`，生成 `SHA256SUMS.txt` 并发布至 **GitHub Releases**：
+- **触发方式**：仅在推送 `v*` 格式标签或于 GitHub Actions 手动运行 `Desktop builds` 时触发编译（日常向 `main` 提交代码或 PR 不会自动跑构建）。
+- **构建与发布**：流水线会完成三端测试与核心隔离库校验（`tools/check_core.py`），并自动构建 Windows Inno Setup 安装包与便携包、macOS `.dmg`、Linux `.deb` 与 `.tar.gz`；在 `v*` 标签或填写了 `release_tag` 的手动触发下，会生成 `SHA256SUMS.txt` 并发布至 **GitHub Releases**：
   ```sh
   git tag v0.8.0
   git push origin v0.8.0
