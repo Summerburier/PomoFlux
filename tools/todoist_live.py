@@ -3,7 +3,7 @@ import ctypes,os,tempfile,json,requests,uuid,sys,getpass,subprocess
 if len(sys.argv)==1:
  with tempfile.TemporaryDirectory() as tmp:
   # The native SQLite connection is released when the child exits.
-  result=subprocess.run([sys.executable,__file__,'dist/PomoFlux/pomoflux_core.dll'],env=dict(os.environ,LOCALAPPDATA=tmp))
+  result=subprocess.run([sys.executable,__file__,'dist/pomoflux_core.dll'],env=dict(os.environ,LOCALAPPDATA=tmp))
  sys.exit(result.returncode)
 assert 'tmp' in os.path.basename(os.environ['LOCALAPPDATA'])
 dll=ctypes.CDLL(os.path.abspath(sys.argv[1]))
