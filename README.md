@@ -28,10 +28,10 @@ Windows 下解压整个 PomoFlux 文件夹，双击 pomoflux.exe，保留旁边�
 | 平台 | 构建产物 | 启动方式 |
 | --- | --- | --- |
 | Windows x64 | PomoFlux-Windows-x64.zip | 保留 DLL 和 data 目录，打开 pomoflux.exe |
-| macOS | PomoFlux-macOS.zip | 打开 PomoFlux.app，未进行 Developer ID 签名和公证 |
-| Linux x64 | PomoFlux-Linux-x64.tar.gz | 解包并执行 ./pomoflux，建议使用 Ubuntu 24.04 桌面环境 |
+| macOS | PomoFlux-macOS.zip | 打开 PomoFlux.app，未进行 Developer ID 签名和公证，首次运行若被拦截可执行 `xattr -dr com.apple.quarantine PomoFlux.app` |
+| Linux x64 | PomoFlux-Linux-x64.tar.gz | 解包并执行 ./pomoflux，建议使用 Ubuntu 22.04 及以上桌面环境 |
 
-macOS 在应用沙箱的 Library/Application Support/PomoFlux 下保存数据。Linux 使用 $XDG_DATA_HOME/PomoFlux，默认路径为 ~/.local/share/PomoFlux。Linux 的凭据存储依赖桌面 Secret Service，托盘依赖 AppIndicator 支持。
+macOS 在应用沙箱的 Library/Application Support/PomoFlux 下保存数据。Linux 使用 $XDG_DATA_HOME/PomoFlux，默认路径为 ~/.local/share/PomoFlux。Linux 的凭据存储依赖桌面 Secret Service，托盘依赖 AppIndicator 支持，运行时需系统已安装 `libgtk-3-0`、`libayatana-appindicator3-1`、`libsecret-1-0`、`libjsoncpp25`、`libnotify4` 等桌面运行库（Rust 网络层已使用 `rustls`，不依赖系统 OpenSSL）。
 
 ## 本地构建
 
