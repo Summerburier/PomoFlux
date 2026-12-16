@@ -4,12 +4,8 @@
   <p>Flutter 与 Rust 驱动的跨平台桌面专注计时器，集番茄计时、任务管理、Todoist 同步与专注统计于一体。</p>
 
   <p>
-    <a href="https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml">
-      <img src="https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml/badge.svg" alt="Desktop builds" />
-    </a>
-    <a href="https://github.com/Summerburier/PomoFlux/releases/latest">
-      <img src="https://img.shields.io/github/v/release/Summerburier/PomoFlux?display_name=tag&label=Release" alt="Latest Release" />
-    </a>
+    <a href="https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml"><img src="https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml/badge.svg" alt="Desktop builds" /></a>
+    <a href="https://github.com/Summerburier/PomoFlux/releases/latest"><img src="https://img.shields.io/github/v/release/Summerburier/PomoFlux?display_name=tag&label=Release" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/Platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-4a78e6" alt="Platform: Windows, macOS, Linux" />
   </p>
 
