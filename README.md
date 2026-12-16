@@ -1,62 +1,125 @@
-# PomoFlux
+<div align="center">
+  <img src="macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_128.png" width="84" height="84" alt="PomoFlux" />
+  <h1>PomoFlux</h1>
+  <p>Flutter 与 Rust 驱动的跨平台桌面专注计时器，集番茄计时、任务管理、Todoist 同步与专注统计于一体。</p>
 
-[![Desktop builds](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml/badge.svg)](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml)
+  <p>
+    <a href="https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml">
+      <img src="https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml/badge.svg" alt="Desktop builds" />
+    </a>
+    <a href="https://github.com/Summerburier/PomoFlux/releases/latest">
+      <img src="https://img.shields.io/github/v/release/Summerburier/PomoFlux?display_name=tag&label=Release" alt="Latest Release" />
+    </a>
+    <img src="https://img.shields.io/badge/Platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-4a78e6" alt="Platform: Windows, macOS, Linux" />
+  </p>
 
-Flutter 与 Rust 驱动的桌面专注计时器，支持任务管理、Todoist 同步和专注统计。
+  <p>
+    <a href="#核心特性">核心特性</a> ·
+    <a href="#下载与安装">下载与安装</a> ·
+    <a href="#使用指南">使用指南</a> ·
+    <a href="#数据存储与备份">数据与备份</a> ·
+    <a href="#从源码构建与发布">从源码构建</a>
+  </p>
+</div>
 
-Windows 下解压整个 PomoFlux 文件夹，双击 pomoflux.exe，保留旁边的 DLL 和 data 目录。默认跟随系统主题，字体优先使用系统 MiSans。底部导航依次为任务、统计、专注、氛围和设置。可点击标签或在页面内水平拖动切换。氛围页提供九种效果预览和明暗选择，设置页可调整界面字号。点击数字可以调整时长，点击任务名可以选择任务。应用未签名。
+---
 
-## 开始使用
+## 核心特性
 
-- 点选任务卡片即可关联，再点一次切换到自由专注。左侧圆圈用于完成或重新打开任务。设置中可移除首次启动的四条本地示例。
-- 番茄钟默认 25 分钟，短休息 5 分钟，每四轮完整倒计时可长休息 15 分钟。正计时不限时。方形停止键保存满 1 秒的记录，垃圾桶按钮经确认后放弃。计时结束不会修改任务状态。
-- 右上角画中画按钮进入置顶迷你模式。
-- 统计按本机时区拆分跨日记录，CSV 导出当前筛选结果。编辑时长将整条记录改为从开始时间起连续计算。统计分组中的多标签任务分别计入各标签。
-- 设置中的 Todoist 可输入个人 API Token，保存在系统安全存储中。连接后每五分钟刷新，也可以点击标题栏的同步状态。远端任务的完成和重新打开会实际修改 Todoist。本地新增不会上传。断开时将清除缓存和待提交队列，保留历史。
-- Windows 本地数据在 %LOCALAPPDATA%\PomoFlux\data.sqlite，备份前从托盘退出并复制整个数据目录。运行中约每 3 秒保存一次，检测到超过 5 秒的更新中断会暂停，异常退出后按上次保存点恢复。
+- **双模专注计时与置顶迷你窗**：默认提供 25 分钟番茄专注、5 分钟短休息与每四轮 15 分钟长休息，同时支持不限时的正计时模式；右上角画中画按钮可切换至置顶迷你窗。运行中约每 3 秒持久化一次进度，休眠或超过 5 秒卡顿自动暂停，异常退出后可按上次保存点恢复。
+- **9 种实时视觉氛围与自适应排版**：内置**流沙、极光、月晕、脉冲、星尘、萤火、潮汐、星轨、极简**九种动效，支持深浅色跟随系统或独立明暗切换，优先加载系统 `MiSans` 字体并支持 `85%`–`125%` 界面字号实时缩放。
+- **本地任务与项目侧栏管理**：支持任务检索、按项目/日期筛选与左侧栏右键/长按管理项目；提供开箱即用的四条本地示例任务（可在设置中一键清理）。
+- **Todoist 双向同步**：支持接入 Todoist 个人 API Token（[API v1](https://developer.todoist.com/api/v1/)），Token 保存在系统安全凭据存储中；连接后每 5 分钟自动同步或点击标题栏同步状态手动触发，支持远端任务完成/重开与项目改名/删除同步，并自动隐藏无任务的远端空项目。
+- **精细化专注统计与 CSV 导出**：按本机时区精确拆分跨日有效专注片段（自动剔除暂停间隙），提供趋势、每日次数、时段热力与星期分布图表、单条记录时长编辑及当前筛选结果 CSV 导出。
+- **原生轻量架构**：界面基于 Flutter 桌面端自绘与 Material 3 质感交互，核心状态机、SQLite 持久化与 `rustls` 网络请求由 Rust FFI 驱动，本地离线功能开箱可用。
 
-## 管理项目
+## 下载与安装
 
-在任务页左侧右键单击或长按项目，可打开管理菜单。长名称在侧栏单行渐隐。本地项目可改名和删除。删除本地项目会一并移除其中的本地任务，专注记录和历史快照保留。项目由任务自动形成，新建本地任务时填写项目名即可。
+前往 [**GitHub Releases**](https://github.com/Summerburier/PomoFlux/releases/latest) 下载对应系统的安装包，所有发布产物均附带 `SHA256SUMS.txt` 校验文件。
 
-无任务的 Todoist 项目会隐藏。Todoist 项目按远端 ID 区分，首次升级需联网同步一次。重命名会写回 Todoist。确认「从 Todoist 删除」后，将实际删除远端项目和其中的任务，并可能影响协作者及子项目。收件箱不可编辑，权限与网络错误会在界面提示。项目写入需要在线且待同步队列为空。项目管理操作已做隔离测试，未在用户真实项目上执行删除。
+| 平台 | 推荐安装包 | 便携版 / 归档 | 适用说明 |
+| --- | --- | --- | --- |
+| **Windows x64** | `PomoFlux-Windows-x64-Setup.exe` | `PomoFlux-Windows-x64-Portable.zip` | 兼容 x64 与支持 x64 模拟的 ARM64 Windows |
+| **macOS** | `PomoFlux-macOS.dmg` | — | Universal 通用包（原生支持 Apple Silicon 与 Intel） |
+| **Linux x64** | `PomoFlux-Linux-x64.deb` | `PomoFlux-Linux-x64.tar.gz` | 基于 Ubuntu 22.04 构建，适配主流 Debian/Ubuntu 桌面 |
 
-## 自动构建
+### 各平台首次启动说明
 
-推送到 main 或提交指向 main 的拉取请求时，三个平台分别测试、编译、校验随包 Rust 库，并上传 14 天保留的构建产物（Workflow Artifacts）。推送 `v*` 版本标签（或在 [Desktop builds](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml) 手动触发时填写 `release_tag`，如 `v0.8.0`）时，会自动生成各平台安装包与 `SHA256SUMS.txt`，直接发布到仓库 **GitHub Releases**。
+- **Windows**：
+  - **推荐安装版**：直接双击运行 `PomoFlux-Windows-x64-Setup.exe`，按向导完成安装（默认免管理员权限安装，并自动保留旧版数据）。
+  - **便携版**：完整解压 `PomoFlux-Windows-x64-Portable.zip` 后运行 `pomoflux.exe`（请勿将 `.exe` 单独移出，需保留同目录 `.dll` 与 `data/` 文件夹）。
+  - 当前安装包未购买商业代码签名，若触发 Windows SmartScreen 拦截提示，点击 **「更多信息」→「仍要运行」** 即可。
+- **macOS**：
+  - 打开 `PomoFlux-macOS.dmg`，将 `PomoFlux.app` 拖入 `Applications` 目录。
+  - 当前应用仅做临时签名（未经过 Apple Developer ID 签名与公证），首次打开若被系统拦截，请在终端执行放行命令：
+    ```sh
+    xattr -dr com.apple.quarantine /Applications/PomoFlux.app
+    ```
+- **Linux**：
+  - **Ubuntu / Debian 系（推荐）**：直接通过包管理器安装，会自动补齐 GTK、系统托盘与凭据存储等依赖并注册桌面快捷方式：
+    ```sh
+    sudo apt install ./PomoFlux-Linux-x64.deb
+    ```
+  - **便携压缩包**：解压 `PomoFlux-Linux-x64.tar.gz` 后执行 `./pomoflux`。需宿主机具备桌面环境及 `libgtk-3-0`、`libayatana-appindicator3-1`、`libsecret-1-0`、`libjsoncpp25`、`libnotify4` 运行库（Rust 网络层使用 `rustls`，不依赖系统 OpenSSL）；凭据持久化依赖 Secret Service（如 `gnome-keyring`）。
 
-| 平台 | 分发产物 | 安装与启动方式 |
-| --- | --- | --- |
-| Windows x64 | `PomoFlux-Windows-x64-Setup.exe` / `PomoFlux-Windows-x64-Portable.zip` | 推荐使用单文件安装包 `Setup.exe` 直接安装；便携版需完整解压后保留 DLL 与 `data` 目录并运行 `pomoflux.exe` |
-| macOS | `PomoFlux-macOS.dmg` | 打开镜像后将 `PomoFlux.app` 拖入 `Applications`，未进行 Developer ID 签名和公证，首次运行若被拦截可执行 `xattr -dr com.apple.quarantine /Applications/PomoFlux.app` |
-| Linux x64 | `PomoFlux-Linux-x64.deb` / `PomoFlux-Linux-x64.tar.gz` | Ubuntu / Debian 推荐执行 `sudo apt install ./PomoFlux-Linux-x64.deb` 自动补齐依赖并注册桌面图标；便携包解压后执行 `./pomoflux`，建议使用 Ubuntu 22.04 及以上桌面环境 |
+## 使用指南
 
-macOS 在应用沙箱的 Library/Application Support/PomoFlux 下保存数据。Linux 使用 $XDG_DATA_HOME/PomoFlux，默认路径为 ~/.local/share/PomoFlux。Linux 的凭据存储依赖桌面 Secret Service，托盘依赖 AppIndicator 支持，运行时需系统已安装 `libgtk-3-0`、`libayatana-appindicator3-1`、`libsecret-1-0`、`libjsoncpp25`、`libnotify4` 等桌面运行库（Rust 网络层已使用 `rustls`，不依赖系统 OpenSSL）。
+- **页面切换**：底部导航栏依次为**任务、统计、专注、氛围、设置**，支持点击标签或在页面区域水平滑动切换。
+- **开始专注**：点击任务卡片即可关联当前专注目标，再次点击取消关联并进入自由专注；在专注页点击计时数字可快速调整时长，点击任务标题可直接切换任务。
+- **记录结算**：停止键会保存满 **1 秒** 的有效记录；垃圾桶按钮经确认后放弃当前计时。计时结束不会自动勾选任务完成，可在任务列表左侧圆圈手动完成或重开。
+- **项目管理**：在任务页左侧栏右键单击或长按项目名称即可重命名或删除（长名称自动单行渐隐）。
+  - 删除本地项目会一并清理其中的本地任务，已记录的专注历史与快照完整保留；
+  - 对 Todoist 项目执行改名或「从 Todoist 删除」会同步修改远端，其中收件箱不可编辑，且写入操作要求在线且待同步队列为空。
+- **Todoist 范围说明**：远端拉取活动任务、关联项目与分区（不导入完整已完成列表）；本地新建任务不会上传至 Todoist；断开连接时会清空远端缓存与待同步队列，本地专注历史不受影响。
 
-## 本地构建
+## 数据存储与备份
 
-使用 Flutter 3.41.1 和 Rust stable，在各自目标系统上执行构建。Windows 需要 Visual Studio C++ 桌面组件和开发人员模式。macOS 需要 Xcode、CocoaPods，并执行 `rustup target add aarch64-apple-darwin x86_64-apple-darwin`。Linux 的系统依赖见 [工作流](.github/workflows/desktop.yml)。
+应用所有本地任务、设置与专注记录均保存在单文件 SQLite 数据库 `data.sqlite` 中：
+
+| 平台 | 数据目录路径 |
+| --- | --- |
+| **Windows** | `%LOCALAPPDATA%\PomoFlux\data.sqlite` |
+| **macOS** | `~/Library/Containers/<BundleID>/Data/Library/Application Support/PomoFlux/data.sqlite`（应用沙箱目录） |
+| **Linux** | `$XDG_DATA_HOME/PomoFlux/data.sqlite`（默认 `~/.local/share/PomoFlux/data.sqlite`） |
+
+> 建议备份或迁移数据前，先从系统托盘退出 PomoFlux，再复制整个 `PomoFlux` 数据目录。
+
+## 从源码构建与发布
+
+### 环境要求
+
+- **通用**：Flutter `3.41.1`（stable）、Rust `stable` 工具链
+- **Windows**：Visual Studio C++ 桌面开发组件（MSVC），并开启 Windows 开发人员模式
+- **macOS**：Xcode、CocoaPods，并安装双架构 Rust 目标：
+  ```sh
+  rustup target add aarch64-apple-darwin x86_64-apple-darwin
+  ```
+- **Linux**：参考 [Desktop builds 工作流](.github/workflows/desktop.yml) 安装 `clang`、`cmake`、`ninja-build`、`pkg-config`、`libgtk-3-dev`、`libsecret-1-dev`、`libjsoncpp-dev`、`libnotify-dev`、`libayatana-appindicator3-dev`
+
+### 测试与构建
 
 ```sh
 flutter pub get --enforce-lockfile
 dart analyze lib test
 cargo test --locked --release --manifest-path rust/Cargo.toml
 flutter test --no-pub
-# 按当前系统选择一条命令
+
+# 按当前平台执行对应 Release 构建
 flutter build windows --release --no-pub
 flutter build macos --release --no-pub
 flutter build linux --release --no-pub
 ```
 
-Windows 和 Linux 通过 CMake 构建原生库，macOS 在 Xcode 嵌入阶段按目标架构构建并合并 Rust 库。CI 仅执行本地测试，不需要 Todoist 令牌。
+### 自动打包与发布流程
 
-## 实现边界
+- **日常 CI 验证**：推送至 `main` 或提交 PR 时，自动运行三端测试、Rust 核心隔离库校验（`tools/check_core.py`）并上传保留 14 天的构建产物。
+- **正式版本发布**：推送 `v*` 格式标签（或在 GitHub Actions 手动运行 `Desktop builds` 并填写 `release_tag`）时，流水线会自动构建 Windows Inno Setup 安装包与便携包、macOS `.dmg`、Linux `.deb` 与 `.tar.gz`，生成 `SHA256SUMS.txt` 并发布至 **GitHub Releases**：
+  ```sh
+  git tag v0.8.0
+  git push origin v0.8.0
+  ```
 
-Flutter Material 3、自绘计时盘和统计图，Dart FFI 传输 JSON。Rust 管理计时、SQLite 状态快照和 Todoist 网络访问，Dart 负责统计聚合及界面状态。项目暂未使用 Riverpod、flutter_rust_bridge 或分表迁移。大规模历史的性能尚未验证。
+### 技术栈概览
 
-Todoist 使用 https://developer.todoist.com/api/v1/ 。读取活动任务及相关项目和分区，保留已缓存任务的完成状态，未导入完整已完成列表。已在真实账户上通过 Rust DLL 与隔离数据库验证普通任务的新建拉取、改名拉取、双向完成和重开、远端删除。重复任务、删除冲突、限流与重试需进一步测试。通知依赖 Windows 设置。尚无自定义统计时区或安装向导。
-
-
-## 真实账户复测
-
-在包含 dist/PomoFlux 的工作目录中使用装有 requests 的 Python 运行 python tools/todoist_live.py。脚本交互读取 Token，在临时数据库中加载发布包的 Rust 核心，创建一条独立测试任务并在 finally 中尝试删除。仅用于明确授权的真实账户测试。网络中断时请查看 Todoist 中是否有名称以 PomoFlux sync check 开头的残留项。不要将令牌写入源码。
+- **UI 与统计渲染**：Flutter 桌面端 + CustomPainter 自绘计时盘、动效引擎与统计图表
+- **核心引擎**：Rust（`pomoflux_core`，通过 Dart FFI 交换 JSON），集成 `rusqlite`（SQLite WAL 持久化）与 `reqwest`（`rustls-tls` 访问 Todoist API v1）
