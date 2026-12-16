@@ -1,6 +1,10 @@
-# PomoFlux · Windows x64 0.8
+# PomoFlux
 
-解压整个 PomoFlux 文件夹，双击 pomoflux.exe，保留旁边的 DLL 和 data 目录。默认跟随系统主题，字体优先使用系统 MiSans。底部导航依次为任务、统计、专注、氛围和设置。可点击标签或在页面内水平拖动切换。氛围页提供九种效果预览和明暗选择，设置页可调整界面字号。点击数字可以调整时长，点击任务名可以选择任务。应用未签名。
+[![Desktop builds](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml/badge.svg)](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml)
+
+Flutter 与 Rust 驱动的桌面专注计时器，支持任务管理、Todoist 同步和专注统计。
+
+Windows 下解压整个 PomoFlux 文件夹，双击 pomoflux.exe，保留旁边的 DLL 和 data 目录。默认跟随系统主题，字体优先使用系统 MiSans。底部导航依次为任务、统计、专注、氛围和设置。可点击标签或在页面内水平拖动切换。氛围页提供九种效果预览和明暗选择，设置页可调整界面字号。点击数字可以调整时长，点击任务名可以选择任务。应用未签名。
 
 ## 开始使用
 
@@ -9,7 +13,7 @@
 - 右上角画中画按钮进入置顶迷你模式。
 - 统计按本机时区拆分跨日记录，CSV 导出当前筛选结果。编辑时长将整条记录改为从开始时间起连续计算。统计分组中的多标签任务分别计入各标签。
 - 设置中的 Todoist 可输入个人 API Token，保存在系统安全存储中。连接后每五分钟刷新，也可以点击标题栏的同步状态。远端任务的完成和重新打开会实际修改 Todoist。本地新增不会上传。断开时将清除缓存和待提交队列，保留历史。
-- 本地数据在 %LOCALAPPDATA%\PomoFlux\data.sqlite，备份前从托盘退出并复制整个数据目录。运行中约每 3 秒保存一次，检测到超过 5 秒的更新中断会暂停，异常退出后按上次保存点恢复。
+- Windows 本地数据在 %LOCALAPPDATA%\PomoFlux\data.sqlite，备份前从托盘退出并复制整个数据目录。运行中约每 3 秒保存一次，检测到超过 5 秒的更新中断会暂停，异常退出后按上次保存点恢复。
 
 ## 管理项目
 
@@ -17,18 +21,34 @@
 
 无任务的 Todoist 项目会隐藏。Todoist 项目按远端 ID 区分，首次升级需联网同步一次。重命名会写回 Todoist。确认「从 Todoist 删除」后，将实际删除远端项目和其中的任务，并可能影响协作者及子项目。收件箱不可编辑，权限与网络错误会在界面提示。项目写入需要在线且待同步队列为空。项目管理操作已做隔离测试，未在用户真实项目上执行删除。
 
-## 构建
+## 自动构建
 
-本机使用 Flutter 3.41.1、Rust stable x86_64-pc-windows-msvc、Visual Studio C++ 桌面组件。启用 Windows 开发人员模式以支持插件链接。
+推送到 main、提交指向 main 的拉取请求、推送 v 开头的标签或手动运行 [Desktop builds](https://github.com/Summerburier/PomoFlux/actions/workflows/desktop.yml) 时，三个平台分别测试、编译并检查随包 Rust 库能否加载和创建隔离数据库。每个成功的任务会上传独立构建产物，保留 14 天。打开对应运行的 Artifacts，下载后解开外层归档和平台包。
 
-```powershell
-flutter pub get
-cargo test --release --manifest-path rust/Cargo.toml
-flutter test
-flutter build windows --release
+| 平台 | 构建产物 | 启动方式 |
+| --- | --- | --- |
+| Windows x64 | PomoFlux-Windows-x64.zip | 保留 DLL 和 data 目录，打开 pomoflux.exe |
+| macOS | PomoFlux-macOS.zip | 打开 PomoFlux.app，未进行 Developer ID 签名和公证 |
+| Linux x64 | PomoFlux-Linux-x64.tar.gz | 解包并执行 ./pomoflux，建议使用 Ubuntu 24.04 桌面环境 |
+
+macOS 在应用沙箱的 Library/Application Support/PomoFlux 下保存数据。Linux 使用 $XDG_DATA_HOME/PomoFlux，默认路径为 ~/.local/share/PomoFlux。Linux 的凭据存储依赖桌面 Secret Service，托盘依赖 AppIndicator 支持。
+
+## 本地构建
+
+使用 Flutter 3.41.1 和 Rust stable，在各自目标系统上执行构建。Windows 需要 Visual Studio C++ 桌面组件和开发人员模式。macOS 需要 Xcode、CocoaPods，并执行 `rustup target add aarch64-apple-darwin x86_64-apple-darwin`。Linux 的系统依赖见 [工作流](.github/workflows/desktop.yml)。
+
+```sh
+flutter pub get --enforce-lockfile
+dart analyze lib test
+cargo test --locked --release --manifest-path rust/Cargo.toml
+flutter test --no-pub
+# 按当前系统选择一条命令
+flutter build windows --release --no-pub
+flutter build macos --release --no-pub
+flutter build linux --release --no-pub
 ```
 
-CMake 自动编译并打包 Rust DLL。构建产物在 build/windows/x64/runner/Release。便携分发时附带 Visual C++ 运行库或在目标机安装对应的 x64 运行库。
+Windows 和 Linux 通过 CMake 构建原生库，macOS 在 Xcode 嵌入阶段按目标架构构建并合并 Rust 库。CI 仅执行本地测试，不需要 Todoist 令牌。
 
 ## 实现边界
 

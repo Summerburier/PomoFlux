@@ -1,0 +1,108 @@
+name: Desktop builds
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: Build ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-2022
+            package: PomoFlux-Windows-x64
+          - platform: macos
+            runner: macos-15
+            package: PomoFlux-macOS
+          - platform: linux
+            runner: ubuntu-24.04
+            package: PomoFlux-Linux-x64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev \
+            libsecret-1-dev libjsoncpp-dev libnotify-dev libayatana-appindicator3-dev libssl-dev
+
+      - name: Set up Rust
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          fi
+
+      - uses: subosito/flutter-action@835556bdbcaad4a6dc140fd68af2662b10a53df4 # v2
+        with:
+          flutter-version: '3.41.1'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+      - run: dart analyze lib test
+      - run: flutter test --no-pub
+      - run: cargo test --locked --release --manifest-path rust/Cargo.toml
+      - run: flutter build ${{ matrix.platform }} --release --no-pub
+
+      - name: Check Windows bundle and package
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $bundle = 'build/windows/x64/runner/Release'
+          if (!(Test-Path "$bundle/pomoflux.exe")) { throw 'Missing executable' }
+          python tools/check_core.py "$bundle/pomoflux_core.dll"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT" -Directory | Sort-Object FullName -Descending | Select-Object -First 1
+          if (!$crt) { throw 'Missing MSVC runtime' }
+          Copy-Item "$($crt.FullName)\*.dll" -Destination $bundle
+          Compress-Archive -Path "$bundle/*" -DestinationPath "${{ matrix.package }}.zip"
+
+      - name: Check macOS app and package
+        if: runner.os == 'macOS'
+        run: |
+          app=build/macos/Build/Products/Release/PomoFlux.app
+          lib="$app/Contents/Frameworks/libpomoflux_core.dylib"
+          test -x "$app/Contents/MacOS/PomoFlux"
+          lipo "$lib" -verify_arch $(lipo -archs "$app/Contents/MacOS/PomoFlux")
+          python3 tools/check_core.py "$lib"
+          ditto -c -k --keepParent "$app" "${{ matrix.package }}.zip"
+
+      - name: Check Linux bundle and package
+        if: runner.os == 'Linux'
+        run: |
+          bundle=build/linux/x64/release/bundle
+          test -x "$bundle/pomoflux"
+          python3 tools/check_core.py "$bundle/lib/libpomoflux_core.so"
+          tar -czf "${{ matrix.package }}.tar.gz" -C "$bundle" .
+
+      - name: Upload desktop package
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: ${{ matrix.package }}
+          path: ${{ matrix.package }}.*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
