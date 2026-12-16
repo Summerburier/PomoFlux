@@ -43,7 +43,9 @@ const fontFallbacks = [
   'Segoe UI',
   'Microsoft YaHei UI',
 ];
-const vault = FlutterSecureStorage();
+const vault = FlutterSecureStorage(
+  mOptions: MacOsOptions(useDataProtectionKeyChain: false),
+);
 const normal = Size(1200, 760), minimum = Size(995, 665);
 final nav = GlobalKey<NavigatorState>();
 OverlayEntry? _toastEntry;
@@ -271,7 +273,7 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
       if (a != null) {
         act('tick');
         if (t.tick.isEven)
-          trayManager.setToolTip(
+          setTrayTip(
             'PomoFlux · ${paused
                 ? "已暂停"
                 : rest
@@ -369,9 +371,15 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
     windowManager.focus();
   }
 
+  void setTrayTip(String text) {
+    if (!trayReady || Platform.isLinux) return;
+    unawaited(trayManager.setToolTip(text).catchError((_) {}));
+  }
+
   @override
   void onTrayIconRightMouseDown() {
-    trayManager.popUpContextMenu();
+    if (!trayReady || Platform.isLinux) return;
+    unawaited(trayManager.popUpContextMenu().catchError((_) {}));
   }
 
   @override
@@ -425,10 +433,10 @@ class _HomeState extends State<Home> with WindowListener, TrayListener {
       s.addAll(out);
     });
     clockTick.value++;
-    if (op != 'tick' && a == null) trayManager.setToolTip('PomoFlux');
+    if (op != 'tick' && a == null) setTrayTip('PomoFlux');
     if (out['event'] == 'focus' || out['event'] == 'rest') {
       setState(() => burst++);
-      trayManager.setToolTip('PomoFlux');
+      setTrayTip('PomoFlux');
       final focus = out['event'] == 'focus';
       if (cfg['sound']) SystemSound.play(SystemSoundType.alert);
       if (cfg['notify'])
