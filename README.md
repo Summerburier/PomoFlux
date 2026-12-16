@@ -60,7 +60,7 @@
     ```sh
     sudo apt install ./PomoFlux-Linux-x64.deb
     ```
-  - **便携压缩包**：解压 `PomoFlux-Linux-x64.tar.gz` 后执行 `./pomoflux`。需宿主机具备桌面环境及 `libgtk-3-0`（或 `libgtk-3-0t64`）、`libayatana-appindicator3-1`、`libsecret-1-0`、`libnotify4` 运行库（已随包内置 `libjsoncpp`，且 Rust 网络层使用 `rustls`，不依赖系统 OpenSSL）；凭据持久化依赖 Secret Service（如 `gnome-keyring`）。
+  - **便携压缩包**：解压 `PomoFlux-Linux-x64.tar.gz` 后执行 `./pomoflux`。需宿主机具备桌面环境及 `libgtk-3-0`（或 `libgtk-3-0t64`）、`libayatana-appindicator3-1`、`libsecret-1-0`、`libnotify4` 运行库（Rust 网络层使用 `rustls`，不依赖系统 OpenSSL）；凭据持久化依赖 Secret Service（如 `gnome-keyring`）。
 
 ## 使用指南
 
@@ -94,7 +94,7 @@
   ```sh
   rustup target add aarch64-apple-darwin x86_64-apple-darwin
   ```
-- **Linux**：参考 [Desktop builds 工作流](.github/workflows/desktop.yml) 安装 `clang`、`cmake`、`ninja-build`、`pkg-config`、`libgtk-3-dev`、`libsecret-1-dev`、`libjsoncpp-dev`、`libnotify-dev`、`libayatana-appindicator3-dev`
+- **Linux**：参考 [Desktop builds 工作流](.github/workflows/desktop.yml) 安装 `clang`、`cmake`、`ninja-build`、`pkg-config`、`libgtk-3-dev`、`libsecret-1-dev`、`libnotify-dev`、`libayatana-appindicator3-dev`
 
 ### 测试与构建
 
